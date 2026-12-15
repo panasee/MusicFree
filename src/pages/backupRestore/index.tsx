@@ -28,6 +28,7 @@ import {
     type RestoreSource,
 } from './hooks/useParseBackupSource';
 import { useRestoreBackup } from './hooks/useRestoreBackup';
+import { MusixImport } from './MusixImport';
 import {
     backupCancellableAtom,
     backupOpAtom,
@@ -218,6 +219,7 @@ export default function BackupRestoreScreen() {
                             )}
                         />
                     </Section>
+                    <MusixImport disabled={!!op} />
                     <Section title={t('backupRestore.webdav.title')}>
                         <ListItem
                             title={
