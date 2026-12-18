@@ -1597,7 +1597,7 @@ function reorderStarred(
 
 /** 裸对象 live-binding；UX / core 通过此对象读写，由 app/container 装配 */
 export let playlist: IPlaylist;
-export { parseSnapshot, preview as previewMusix, applyPreview as applyMusix, maxBytes as musixLimit } from './musix';
+export { hashCache as musixHashCache, parseSnapshot, preview as previewMusix, applyPreview as applyMusix, maxBytes as musixLimit } from './musix';
 export type { Port as MusixPort, Preview as MusixPreview } from './musix';
 
 /** 仅供 app/container 调用：装配 playlist 单例 */

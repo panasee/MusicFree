@@ -8,7 +8,7 @@
 
 ### 新增
 
-- 支持从 Musix 快照导入本地歌单，重复导入只补缺歌。
+- 支持增量校验 Musix 快照，可选补缺或备份后镜像更新歌单。
 - 新增自研 DSP 音效引擎（仅 Android），从播放设置或播放页进入
 - 支持 10 段均衡器（12 种预设）和 11 种可调的内置音效
 - 支持导入、导出和分享音效包，可从文件或链接导入，也支持 APO 参数和 WAV
@@ -52,7 +52,7 @@
 
 ### Added
 
-- Import local playlists from Musix snapshots and add only missing tracks on later imports.
+- Verify Musix imports incrementally and add missing tracks or mirror playlists after backup.
 
 ### Changed
 
