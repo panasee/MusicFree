@@ -1,3 +1,15 @@
+## Musix for Android
+
+This fork of [MusicFree](https://github.com/maotoumao/MusicFree) lets you use the same personal music library and playlist order on Windows and Android.
+
+- **Import playlists from Musix Manager.** In Backup & Restore, open a local snapshot or load a v2 snapshot from OneDrive. By default, imports only add missing entries. With a v2 snapshot, you can preview changes and back up your playlists before mirroring names, tracks and track order.
+- **Play local files first.** The player checks scanned local tracks and offline copies before streaming missing tracks from OneDrive.
+- **Choose what stays offline.** Use the track menu to download a Musix track or remove its offline copy. Clearing the playback cache leaves manual downloads intact. Freeing up space keeps the cloud original and playlist entries.
+
+**Choose the Musix build.** Look for `-Musix` in the installer filename, as in `1.0.2-Musix.1`. The number after `Musix` identifies the revision. In-app upstream notices show release notes only. The original documentation and official download links below refer to the upstream project.
+
+---
+
 <div align="center">
 
 <img src="./src/assets/images/app-icon.png" width="120" alt="">
