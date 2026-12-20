@@ -9,7 +9,7 @@ import { download, isDownloadSupported } from '@/core/download';
 import { history } from '@/core/history';
 import { localMusic } from '@/core/localMusic';
 import { mediaMeta } from '@/core/mediaMeta';
-import { player, usePlaybackRate } from '@/core/player';
+import { cloudPlatform, player, usePlaybackRate } from '@/core/player';
 import { playlist, useIsFavorite } from '@/core/playlist';
 import { usePlugin } from '@/core/plugin';
 import { layout, space } from '@/design';
@@ -24,6 +24,7 @@ import { useSleepTimerSummary } from '@/widgets/hooks/useSleepTimerSummary';
 import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
 
 import { showAddToPlaylistPanel } from './AddToPlaylistPanel';
+import { CloudCopyRows } from './CloudCopyRows';
 import { showLyricSearchPanel } from './LyricSearchPanel';
 import {
     formatPlaybackRate,
@@ -413,7 +414,9 @@ function MusicItemOptionsPanelView({
                  * 本地来源的歌与不支持下载的平台整行隐藏——那两种不可用是恒真的，
                  * 灰着没有信息量（与「查看评论·该插件不支持」不同，后者换首歌就能用）
                  */}
-                {isLocal || !isDownloadSupported ? null : (
+                {item.platform === cloudPlatform ? (
+                    <CloudCopyRows item={item} hasLocalFile={hasLocalFile} />
+                ) : isLocal || !isDownloadSupported ? null : (
                     <PanelRow
                         icon="cloud-download"
                         label={downloadRow.label}

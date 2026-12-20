@@ -52,6 +52,28 @@ function setup() {
     }
     return { plan, port, lists };
 }
+it('uses remote references only for songs without local matches', async () => {
+    const { port } = setup();
+    const data = await parse();
+    const tracks = data.playlists[0]!.tracks;
+    const match = data.songs[tracks[0]!.song_id]!.assets[0]!.sha256;
+    const plan = await preview(
+        data,
+        [item('local')],
+        port,
+        async () => match,
+        () => {},
+        undefined,
+        id => ({ platform: 'Musix', id }),
+    );
+    expect(plan.changes[0]?.ordered.map(x => x.platform)).toEqual([
+        'local',
+        'Musix',
+        'Musix',
+    ]);
+    expect(plan.missing).toEqual([]);
+});
+
 it('imports a real Manager snapshot, fills gaps and preserves private tracks', async () => {
     const { port, plan, lists } = setup();
     const first = await plan('2', '0');

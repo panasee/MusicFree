@@ -3,10 +3,18 @@ import CryptoJS from 'crypto-js';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { PanelCheckRow } from '@/components/ui/PanelCheckRow';
 import { Section } from '@/components/ui/Section';
 import { Text } from '@/components/ui/Text';
 import { backup } from '@/core/backup';
 import { localMusic } from '@/core/localMusic';
+import {
+    rememberCloudFiles,
+    offlinePlaylists,
+    syncCloudCopies,
+    type CloudFile,
+} from '@/core/player';
 import {
     playlist,
     PlaylistMusicSortMode,
@@ -19,10 +27,13 @@ import {
     type MusixPreview as Preview,
 } from '@/core/playlist';
 import { useT } from '@/i18n';
+import { oneDrive } from '@/infra/cloudDrive';
+import { os } from '@/infra/device';
 import { pickTextFile } from '@/infra/documentPicker';
 import { getOrCreateMMKV } from '@/infra/storage';
 import { uriToLocalPath } from '@/utils/media';
 
+import { cloudTracks } from './musixCloud';
 import { endBackupOp, tryBeginBackupOp } from './store';
 
 import type { MusicItem as Item } from '@/types';
@@ -69,19 +80,31 @@ const port: MusixPort<Item> = {
     },
     order: (id, items) => playlist.reorderLocalPlaylistMusic(id, items),
 };
+type Plan = Preview<Item> & {
+    files?: Map<string, CloudFile>;
+    groups?: { id: string; name: string; tracks: string[] }[];
+};
 async function prepare(
     progress: (done: number, total: number) => void,
     mirror: boolean,
     full: boolean,
-) {
-    const file = await pickTextFile({
-        types: ['application/json'],
-        maxBytes: musixLimit,
-    });
+    drive?: { root: string; index: string },
+): Promise<Plan | undefined> {
+    const remote = drive && (await oneDrive.readIndex(drive.index, musixLimit));
+    const file =
+        remote ??
+        (await pickTextFile({
+            types: ['application/json'],
+            maxBytes: musixLimit,
+        }));
     if (!file) return;
     const data = await parseSnapshot(file.text, async s =>
         CryptoJS.SHA256(s).toString(),
     );
+    const cloud =
+        drive &&
+        remote &&
+        cloudTracks(data, oneDrive.provider, remote.account, drive.root);
     const cache = musixHashCache(full ? undefined : store.get('hashes'), full);
     const result = await previewMusix(
         data,
@@ -106,16 +129,18 @@ async function prepare(
         },
         progress,
         { mirror, store },
+        cloud?.track,
     );
     store.set('hashes', cache.serialize());
-    return result;
+    return { ...result, files: cloud?.files, groups: cloud?.groups() };
 }
 class ManualOrderRequired extends Error {}
 
-async function commit(plan: Preview<Item>) {
+async function commit(plan: Plan) {
     if (!tryBeginBackupOp('restoring', false)) throw new Error('Busy');
     try {
         await applyMusix(plan, port, store);
+        if (plan.files) rememberCloudFiles(plan.files);
     } finally {
         endBackupOp('restoring');
     }
@@ -124,13 +149,20 @@ function MusixImport({ disabled }: { disabled: boolean }) {
     const t = useT();
     const [mirror, setMirror] = useState(false);
     const [full, setFull] = useState(false);
-    const [plan, setPlan] = useState<Preview<Item>>();
+    const [plan, setPlan] = useState<Plan>();
+    const [selected, setSelected] = useState<string[]>([]);
+    const [root, setRoot] = useState(
+        () => store.get('root') ?? 'musix/library',
+    );
+    const [index, setIndex] = useState(
+        () => store.get('index') ?? 'musix/playlists/library.musix.json',
+    );
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     function progress(done: number, total: number) {
         setMessage(t('musix.checking') + ' ' + done + ' / ' + total);
     }
-    async function run(write: boolean) {
+    async function run(write: boolean, drive = false) {
         if (busy || disabled) return;
         setBusy(true);
         setPlan(undefined);
@@ -139,9 +171,48 @@ function MusixImport({ disabled }: { disabled: boolean }) {
             if (write && plan) {
                 setMessage(t('musix.working'));
                 await commit(plan);
+                if (plan.files) {
+                    store.set('root', root.trim());
+                    store.set('index', index.trim());
+                }
+                if (plan.groups) {
+                    try {
+                        await syncCloudCopies(
+                            plan.groups,
+                            selected,
+                            (n, total) =>
+                                setMessage(
+                                    t('musix.syncing') +
+                                        ' ' +
+                                        n +
+                                        ' / ' +
+                                        total,
+                                ),
+                        );
+                    } catch (error) {
+                        setMessage(
+                            t(
+                                error instanceof Error &&
+                                    error.message === 'musix.wifi'
+                                    ? 'musix.wifi'
+                                    : 'musix.syncFailed',
+                            ),
+                        );
+                        return;
+                    }
+                }
                 setMessage(t('musix.done'));
             } else {
-                const result = await prepare(progress, mirror, full);
+                if (drive) setMessage(t('musix.connecting'));
+                const result = await prepare(
+                    progress,
+                    mirror,
+                    full,
+                    drive
+                        ? { root: root.trim(), index: index.trim() }
+                        : undefined,
+                );
+                if (result?.groups) setSelected(offlinePlaylists());
                 setPlan(result);
                 setMessage(
                     result
@@ -158,6 +229,8 @@ function MusixImport({ disabled }: { disabled: boolean }) {
                 const known = (
                     [
                         'musix.stale',
+                        'musix.needV2',
+                        'musix.duplicatePath',
                         'musix.foreign',
                         'musix.legacy',
                         'musix.noBackup',
@@ -172,7 +245,13 @@ function MusixImport({ disabled }: { disabled: boolean }) {
             setMessage(
                 !write && error instanceof ManualOrderRequired
                     ? t('musix.manual', { name: error.message })
-                    : t(write ? 'musix.interrupted' : 'musix.failed'),
+                    : t(
+                          write
+                              ? 'musix.interrupted'
+                              : drive
+                              ? 'musix.driveFailed'
+                              : 'musix.failed',
+                      ),
             );
         } finally {
             setBusy(false);
@@ -246,9 +325,79 @@ function MusixImport({ disabled }: { disabled: boolean }) {
             >
                 {t('musix.choose')}
             </Button>
+            {os === 'android' && !plan && (
+                <>
+                    <Text size="sm">{t('musix.driveHint')}</Text>
+                    <Text size="sm">{t('musix.index')}</Text>
+                    <Input
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        value={index}
+                        onChangeText={setIndex}
+                        disabled={busy || disabled}
+                    />
+                    <Text size="sm">{t('musix.root')}</Text>
+                    <Input
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        value={root}
+                        onChangeText={setRoot}
+                        disabled={busy || disabled}
+                    />
+                    <Button
+                        disabled={
+                            busy || disabled || !index.trim() || !root.trim()
+                        }
+                        onPress={() => run(false, true)}
+                    >
+                        {t('musix.connect')}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        disabled={busy || disabled}
+                        onPress={async () => {
+                            setBusy(true);
+                            try {
+                                await oneDrive.signOut();
+                                setMessage(t('musix.signedOut'));
+                            } catch {
+                                setMessage(t('feedback.operationFailed'));
+                            } finally {
+                                setBusy(false);
+                            }
+                        }}
+                    >
+                        {t('musix.signOut')}
+                    </Button>
+                </>
+            )}
             {!!message && <Text>{message}</Text>}
             {!!report && <Text size="sm">{report}</Text>}
-            {plan && (!!plan.changes.length || plan.link) && (
+            {plan?.files && (
+                <Text>
+                    {t('musix.mapped')} {plan.files.size}
+                </Text>
+            )}
+            {plan?.groups && (
+                <>
+                    <Text size="sm">{t('musix.rules')}</Text>
+                    {plan.groups.map(g => (
+                        <PanelCheckRow
+                            key={g.id}
+                            label={g.name + ' (' + g.tracks.length + ')'}
+                            checked={selected.includes(g.id)}
+                            onPress={() =>
+                                setSelected(prev =>
+                                    prev.includes(g.id)
+                                        ? prev.filter(id => id !== g.id)
+                                        : [...prev, g.id],
+                                )
+                            }
+                        />
+                    ))}
+                </>
+            )}
+            {plan && (!!plan.changes.length || plan.link || !!plan.groups) && (
                 <Button disabled={busy || disabled} onPress={() => run(true)}>
                     {t(
                         !plan.changes.length

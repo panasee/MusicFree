@@ -4,6 +4,7 @@
  * 闸门夹在「本地文件」与「联网解析」之间：本地与已下载的歌照放，其余一律要花流量——
  * 包括缓存里那条早先解析出的 URL（放它同样是联网串流）
  */
+import { cloudLocal, cloudSource } from './cloud';
 import { SourceResolver } from './sourceResolver';
 
 import type { SourceCache } from './sourceCache';
@@ -12,6 +13,12 @@ import type { IMediaMeta } from '@/core/mediaMeta';
 import type { IPluginManager, Plugin } from '@/core/plugin';
 import type { NetworkClass } from '@/infra/network';
 import type { MusicItem, QualityKey } from '@/types';
+
+jest.mock('./cloud', () => ({
+    cloudPlatform: 'Musix',
+    cloudLocal: jest.fn(),
+    cloudSource: jest.fn(),
+}));
 
 const fetchNetwork = jest.fn<Promise<NetworkClass>, []>();
 const networkListeners = new Set<(n: NetworkClass) => void>();
@@ -145,6 +152,54 @@ beforeEach(() => {
     fetchNetwork.mockResolvedValue('nonCellular');
     exists.mockReset();
     exists.mockResolvedValue(true);
+});
+
+describe('私人曲库', () => {
+    const track = { ...item, platform: 'Musix', url: 'https://untrusted.test' };
+    beforeEach(() => {
+        jest.mocked(cloudLocal).mockReset();
+        jest.mocked(cloudSource).mockReset();
+    });
+    it('离线副本在流量闸和网盘请求前命中', async () => {
+        const { resolver } = createResolver({});
+        reportNetwork('cellular');
+        jest.mocked(cloudLocal).mockResolvedValue('/music/copy');
+        expect(await resolver.resolve(track, 'standard')).toMatchObject({
+            ok: true,
+            source: { source: { url: 'file:///music/copy' } },
+        });
+        expect(cloudSource).not.toHaveBeenCalled();
+    });
+    it('拒绝移动数据时不解析远端文件', async () => {
+        const { resolver } = createResolver({});
+        reportNetwork('cellular');
+        expect(await resolver.resolve(track, 'standard')).toEqual({
+            ok: false,
+            reason: 'cellularBlocked',
+        });
+        expect(cloudSource).not.toHaveBeenCalled();
+    });
+    it('不持久化临时链接，授权失败时不尝试插件和内嵌链接', async () => {
+        const { resolver, resolveWith } = createResolver({
+            allowCellular: true,
+        });
+        jest.mocked(cloudSource)
+            .mockResolvedValueOnce({
+                url: 'https://cdn.test/1',
+                fileVersion: 'v1',
+            })
+            .mockRejectedValueOnce(new Error('401'));
+        expect(await resolver.resolve(track, 'standard')).toMatchObject({
+            ok: true,
+            source: { source: { fileVersion: 'v1' } },
+        });
+        expect(
+            await resolver.resolve(track, 'standard', {
+                allowSimilarFallback: true,
+            }),
+        ).toEqual({ ok: false, reason: 'unavailable' });
+        expect(resolveWith).not.toHaveBeenCalled();
+    });
 });
 
 describe('本地文件候选', () => {

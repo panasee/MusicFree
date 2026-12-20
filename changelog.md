@@ -8,6 +8,8 @@
 
 ### 新增
 
+- 支持在安卓上从 OneDrive 导入 Musix 歌单、串流和离线播放
+
 - 支持增量校验 Musix 快照，可选补缺或备份后镜像更新歌单。
 - 新增自研 DSP 音效引擎（仅 Android），从播放设置或播放页进入
 - 支持 10 段均衡器（12 种预设）和 11 种可调的内置音效
@@ -45,6 +47,8 @@
 - 插件协议 `MediaSource` 新增可选字段 `loudness`（积分响度 LUFS，接收 −70～0）和 `peak`（峰值 dBFS，接收 −60～+6），`getMediaSource` 返回值与 `source[quality]` 内嵌均可提供，越界或非有限数按未知处理；目前只校验并随解析结果透传，暂无消费方。
 
 ### Added
+
+- Stream Musix playlists from OneDrive and keep offline copies on Android
 
 - In-house DSP sound effect engine (Android only), from Playback settings or Now Playing
 - 10-band EQ with 12 presets, plus 11 adjustable built-in effects

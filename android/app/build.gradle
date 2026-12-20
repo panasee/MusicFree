@@ -187,9 +187,20 @@ android {
     }
 }
 
+// MSAL common 的 display-mask 仅在微软的 Duo 仓库发布。
+repositories {
+    maven {
+        url 'https://pkgs.dev.azure.com/MicrosoftDeviceSDK/DuoSDK-Public/_packaging/Duo-SDK-Feed/maven/v1'
+        content { includeModule 'com.microsoft.device.display', 'display-mask' }
+    }
+}
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    implementation("com.microsoft.identity.client:msal:8.7.1")
+    // MSAL 的 Nimbus JOSE 10.0.2 引用 Tink 的可选类，R8 在打包时需要解析它们。
+    implementation("com.google.crypto.tink:tink-android:1.16.0")
 
     // 音频 tag 读写引擎（TagLib + JNI + AudioTagStore，RN-free 库模块）
     implementation project(':audiotags')

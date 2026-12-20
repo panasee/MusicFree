@@ -143,7 +143,7 @@ object AudioEngine {
     )
 
     /** cacheByKey=false：实际资源与槽的 cacheKey 不精确对应，绕过字节缓存直连 */
-    private data class ResolvedSource(val url: String, val headers: Map<String, String>, val cacheByKey: Boolean)
+    private data class ResolvedSource(val url: String, val headers: Map<String, String>, val cacheByKey: Boolean, val fileVersion: String?)
 
     private class PendingResolve(val cacheKey: String) {
         val latch = CountDownLatch(1)
@@ -700,10 +700,10 @@ object AudioEngine {
     }
 
     /** JS resolver 回填；source=null 或 requestId 对不上(stale/已取消)则该次解析失败；首个结果胜出。 */
-    fun provideSource(requestId: Int, url: String?, headers: Map<String, String>, cacheByKey: Boolean = true) {
+    fun provideSource(requestId: Int, url: String?, headers: Map<String, String>, cacheByKey: Boolean = true, fileVersion: String? = null) {
         val handle = pending[requestId] ?: return
         if (!handle.completed.compareAndSet(false, true)) return
-        if (url != null) handle.result = ResolvedSource(url, headers.toMap(), cacheByKey) // 不可变快照，供后续分片安全复用
+        if (url != null) handle.result = ResolvedSource(url, headers.toMap(), cacheByKey, fileVersion)
         handle.latch.countDown()
     }
 
@@ -1147,7 +1147,7 @@ object AudioEngine {
                 // 精确的资源按 cacheKey + 链接分桶；不精确的（音质回退 / 相似歌）绕过字节缓存
                 .apply {
                     if (resolved.cacheByKey) {
-                        setKey(byteCacheKey(cacheKey, resolved.url))
+                        setKey(byteCacheKey(cacheKey, resolved.fileVersion ?: resolved.url))
                     } else {
                         setCustomData(RoutingDataSource.BYPASS_CACHE)
                     }

@@ -273,6 +273,7 @@ async function preview<T extends Ref>(
     ) => Promise<string | undefined>,
     progress: (done: number, total: number) => void,
     options?: ImportOptions,
+    remote?: (songId: string) => T | undefined,
 ): Promise<Preview<T>> {
     const mirror = options?.mirror ?? false;
     const result: Preview<T> = {
@@ -353,7 +354,11 @@ async function preview<T extends Ref>(
         if (conflicts.has(id)) {
             result.ambiguous.push(label);
             hits.delete(id);
-        } else if (!hits.has(id)) result.missing.push(label);
+        } else if (!hits.has(id)) {
+            const item = remote?.(id);
+            if (item) hits.set(id, item);
+            else result.missing.push(label);
+        }
     }
     const sheets = await port.list();
     for (const p of data.playlists) {

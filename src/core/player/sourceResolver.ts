@@ -14,6 +14,7 @@ import {
     similarSearchTitle,
 } from '@/utils/media';
 
+import { cloudLocal, cloudPlatform, cloudSource } from './cloud';
 import {
     SourceCache,
     sourceCacheKey,
@@ -275,6 +276,37 @@ export class SourceResolver {
                     quality: local.quality ?? quality,
                 },
             };
+        }
+        if (item.platform === cloudPlatform) {
+            // 私人音源不能进入插件相似歌搜索，也不能将预授权地址交给持久化 URL 缓存。
+            const controller = new AbortController();
+            try {
+                const path = await cloudLocal(item);
+                if (!path && (await this.#blockedByCellular(item))) {
+                    return { ok: false, reason: 'cellularBlocked' };
+                }
+                const source = path
+                    ? { url: localAnchorToUri(path) }
+                    : await withTimeout(
+                          cloudSource(item, controller.signal),
+                          Math.max(1, deadline - Date.now()),
+                      );
+                if (!path && (await this.#blockedByCellular(item)))
+                    return { ok: false, reason: 'cellularBlocked' };
+                return {
+                    ok: true,
+                    source: {
+                        source,
+                        quality,
+                        streamType: StreamType.Progressive,
+                    },
+                };
+            } catch {
+                // 桥接层统一返回不可用，禁止在异常信息里输出带签名的地址。
+                return { ok: false, reason: 'unavailable' };
+            } finally {
+                controller.abort();
+            }
         }
         // 往下每条路都要花流量——缓存里那条 URL 也一样，放它照样是联网串流
         if (await this.#blockedByCellular(item)) {

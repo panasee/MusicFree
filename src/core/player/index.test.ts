@@ -22,6 +22,7 @@ jest.mock('./sourceCache', () => ({
     sourceCacheKey: () => '',
 }));
 jest.mock('./sourceResolver', () => ({ SourceResolver: class {} }));
+jest.mock('./cloud', () => ({}));
 
 const mockReload = jest.fn(
     async (_resumePosition?: number): Promise<void> => undefined,

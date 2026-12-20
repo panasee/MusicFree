@@ -927,3 +927,4 @@ export {
     useQueue,
     useRepeatMode,
 } from './hooks';
+export { cloudPlatform, cloudLocal, changeCloudCopy, rememberCloudFiles, offlinePlaylists, syncCloudCopies, type CloudFile } from './cloud';

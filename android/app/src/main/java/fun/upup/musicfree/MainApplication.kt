@@ -15,6 +15,7 @@ import `fun`.upup.musicfree.floatingLyric.NativeFloatingLyricPackage
 import `fun`.upup.musicfree.mediaScanner.NativeMediaScannerPackage
 import `fun`.upup.musicfree.sharedStorage.NativeSharedStoragePackage
 import `fun`.upup.musicfree.system.NativeSystemPackage
+import `fun`.upup.musicfree.drive.NativeDrivePackage
 import `fun`.upup.musicfree.tags.NativeAudioTagsPackage
 import `fun`.upup.musicfree.timer.NativeTimerPackage
 import expo.modules.ApplicationLifecycleDispatcher
@@ -32,6 +33,7 @@ class MainApplication : Application(), ReactApplication {
           add(NativeAudioPackage())
           add(NativeDownloadPackage())
           add(NativeSystemPackage())
+          add(NativeDrivePackage())
           add(NativeTimerPackage())
           add(NativeAudioTagsPackage())
           add(NativeFloatingLyricPackage())

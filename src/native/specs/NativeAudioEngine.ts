@@ -74,6 +74,8 @@ export interface AudioSource {
      * 是否按槽的 cacheKey 落字节缓存；false=实际资源与 cacheKey 不精确对应，原生绕过字节缓存直连。缺省 true
      */
     cacheByKey?: boolean;
+    /** 仅供已验证的私人网盘文件使用，隔离账号、文件及内容版本。 */
+    fileVersion?: string;
 }
 
 /** 播放进度（秒）。 */
