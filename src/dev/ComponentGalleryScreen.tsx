@@ -1522,30 +1522,13 @@ export default function ComponentGalleryScreen() {
 
     const showUpdateDemo = async () => {
         const release = APP_UPDATE_DEMO_RELEASE;
-        const openDownload = (addressNumber: number) => {
-            setSkippedUpdateVersion(null);
-            showToast(`模拟打开下载地址 ${addressNumber}`, {
-                type: 'success',
-            });
-        };
-        const action = await showAppUpdateDialog({
+        await showAppUpdateDialog({
             release,
             initialSkipVersion: skippedUpdateVersion === release.version,
             onSkipVersionChange: skipped => {
                 setSkippedUpdateVersion(skipped ? release.version : null);
             },
         });
-        if (action === 'otherDownloads') {
-            showActionSheetPanel({
-                title: '备用地址',
-                items: release.downloadUrls.slice(1).map((_, index) => ({
-                    label: `下载地址 ${index + 2}`,
-                    onPress: () => openDownload(index + 2),
-                })),
-            });
-        } else if (action === 'download') {
-            openDownload(1);
-        }
     };
 
     if (preview) {

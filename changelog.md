@@ -9,11 +9,30 @@
 ### 新增
 
 - 支持在安卓上从 OneDrive 导入 Musix 歌单、串流和离线播放
-
 - 支持增量校验 Musix 快照，可选补缺或备份后镜像更新歌单。
+
+### 变更
+
+- 上游更新只展示版本说明，不再引导安装官方包。
+
+### Added
+
+- Stream Musix playlists from OneDrive and keep offline copies on Android
+- Verify Musix imports incrementally and add missing tracks or mirror playlists after backup.
+
+### Changed
+
+- Upstream notifications now show release notes without installer links.
+
+## [1.0.2] - 2026-12-20
+
+### 新增
+
 - 新增自研 DSP 音效引擎（仅 Android），从播放设置或播放页进入
 - 支持 10 段均衡器（12 种预设）和 11 种可调的内置音效
 - 支持导入、导出和分享音效包，可从文件或链接导入，也支持 APO 参数和 WAV
+- 支持在 CarWith、Jovi InCar 车机上滚动显示整首歌词（#742）
+- 支持投放到 DLNA 电视或音箱，保留音效和倍速（仅 Android，实验性）
 
 ### 变更
 
@@ -22,6 +41,9 @@
 - 系统均衡器换成了新的音效设置，原来的均衡器设置会自动保留
 - 调整了音译歌词按钮的图标
 - 调整 Android 版本号规则，Obtainium 等更新工具能识别新版本了（#749）
+- 调整了 Android 桌面歌词卡的显示时机，只在应用退到后台时显示（#712）
+- 优化了迷你播放条的切歌动画，左右滑动时能看到上一首或下一首的封面和歌名
+- 调整歌曲「更多」菜单的布局，常用操作排在前面
 
 ### 修复
 
@@ -45,18 +67,15 @@
 - 发布时对超过中文 40 字或英文 100 字符的条目发出非阻塞警告。
 - 新增自研 DSP 音效引擎，Android 随包提供预编译 `.so`；音效包 `.mfeffect` 为 ZIP，内含 `manifest.json` 和 WAV 文件。
 - 插件协议 `MediaSource` 新增可选字段 `loudness`（积分响度 LUFS，接收 −70～0）和 `peak`（峰值 dBFS，接收 −60～+6），`getMediaSource` 返回值与 `source[quality]` 内嵌均可提供，越界或非有限数按未知处理；目前只校验并随解析结果透传，暂无消费方。
+- 官网的更新日志页改为构建时读取本仓库 changelog；master 上的 changelog 有变化或发布正式版后，自动通知官网重新部署，正式版还会把插件文档里本端的「待发布」标注换成版本号。
 
 ### Added
-
-- Stream Musix playlists from OneDrive and keep offline copies on Android
 
 - In-house DSP sound effect engine (Android only), from Playback settings or Now Playing
 - 10-band EQ with 12 presets, plus 11 adjustable built-in effects
 - Import, export, and share effect packs from files or links, including Equalizer APO files and WAVs
-
-### Added
-
-- Verify Musix imports incrementally and add missing tracks or mirror playlists after backup.
+- Full scrolling lyrics on CarWith and Jovi InCar car displays (#742)
+- Cast to DLNA TVs or speakers on the same Wi-Fi, keeping effects and speed (Android, experimental)
 
 ### Changed
 
@@ -65,6 +84,9 @@
 - The system equalizer is replaced by the new sound effect settings, and your EQ settings carry over
 - New icon for the romanization lyrics button
 - Obtainium and similar update tools can now detect new Android versions (#749)
+- On Android, the desktop lyrics card now appears only when MusicFree is in the background (#712)
+- Swiping the mini player now reveals the cover and title of the previous or next song
+- Reorganized the song "More" menu so common actions come first
 
 ### Fixed
 
@@ -88,6 +110,7 @@
 - Warn without blocking release when entries exceed 40 Chinese or 100 English characters.
 - The in-house DSP engine ships as a prebuilt Android `.so`. `.mfeffect` packs are ZIPs with `manifest.json` and WAV files.
 - Plugin protocol: `MediaSource` gains optional `loudness` (integrated LUFS, accepted −70 to 0) and `peak` (dBFS, accepted −60 to +6), from `getMediaSource` or embedded `source[quality]`. Out-of-range or non-finite values count as unknown. For now they are only validated and carried through resolved sources; nothing consumes them yet.
+- The website changelog page is now built from this repo's changelog. Changelog changes on master and stable releases notify the site to redeploy; a stable release also turns this platform's "unreleased" badges in the plugin docs into the version number.
 
 ## [1.0.1] - 2026-12-06
 
